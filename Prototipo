@@ -1,0 +1,144 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertTriangle, ShieldCheck, ShieldAlert } from 'lucide-react';
+
+export default function PixGuardSimulator() {
+  const [amount, setAmount] = useState('');
+  const [currency, setCurrency] = useState('BRL');
+  const [pixKey, setPixKey] = useState('');
+  
+  // Variáveis de biometria comportamental (Simuladores de estado)
+  const [typingAnomaly, setTypingAnomaly] = useState(false);
+  const [angleAnomaly, setAngleAnomaly] = useState(false);
+  const [graphRisk, setGraphRisk] = useState(false);
+  
+  const [result, setResult] = useState<null | { status: string, riskScore: number, color: string, icon: any }>(null);
+
+  // Taxas de conversão mockadas (Sprint 1/2)
+  const exchangeRates: Record<string, number> = { BRL: 1, USD: 5.10, EUR: 5.45 };
+
+  const handleTransfer = () => {
+    const startTime = performance.now();
+    
+    // Motor de Decisão Adaptativa (Sprint 4)
+    let riskScore = 10; 
+    if (typingAnomaly) riskScore += 30;
+    if (angleAnomaly) riskScore += 20;
+    if (graphRisk) riskScore += 40;
+
+    let status = '';
+    let color = '';
+    let icon = null;
+
+    if (riskScore < 40) {
+      status = 'Aprovado (Baixo Risco)';
+      color = 'bg-green-100 text-green-800 border-green-300';
+      icon = <ShieldCheck className="w-6 h-6 text-green-600" />;
+    } else if (riskScore < 70) {
+      status = 'Desafio de Biometria Facial Exigido';
+      color = 'bg-yellow-100 text-yellow-800 border-yellow-300';
+      icon = <AlertTriangle className="w-6 h-6 text-yellow-600" />;
+    } else {
+      status = 'Bloqueio Cautelar (Risco de Conta Laranja)';
+      color = 'bg-red-100 text-red-800 border-red-300';
+      icon = <ShieldAlert className="w-6 h-6 text-red-600" />;
+    }
+
+    const endTime = performance.now();
+    console.log(`Latência da inferência: ${(endTime - startTime).toFixed(2)} ms`);
+
+    setResult({ status, riskScore, color, icon });
+  };
+
+  const convertedValue = (Number(amount) || 0) * exchangeRates[currency];
+
+  return (
+    <div className="p-4 max-w-md mx-auto space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-xl font-bold">Transferência Pix</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Chave Pix (Destino)</label>
+            <Input 
+              placeholder="CPF, CNPJ, E-mail ou Celular" 
+              value={pixKey} 
+              onChange={(e) => setPixKey(e.target.value)} 
+            />
+          </div>
+
+          <div className="flex space-x-2">
+            <div className="flex-1 space-y-2">
+              <label className="text-sm font-medium">Valor</label>
+              <Input 
+                type="number" 
+                placeholder="0.00" 
+                value={amount} 
+                onChange={(e) => setAmount(e.target.value)} 
+              />
+            </div>
+            <div className="w-1/3 space-y-2">
+              <label className="text-sm font-medium">Moeda</label>
+              <Select value={currency} onValueChange={setCurrency}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BRL">BRL</SelectItem>
+                  <SelectItem value="USD">USD</SelectItem>
+                  <SelectItem value="EUR">EUR</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          <div className="text-sm text-gray-500 text-right">
+            Conversão estimada: R$ {convertedValue.toFixed(2)}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-dashed border-2">
+        <CardHeader>
+          <CardTitle className="text-md font-semibold text-gray-600">
+            Painel de Simulação (Sensores Mobile e Grafo)
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm">Digitação Atípica (Acesso Remoto)</span>
+            <Switch checked={typingAnomaly} onCheckedChange={setTypingAnomaly} />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm">Ângulo do Dispositivo Incomum</span>
+            <Switch checked={angleAnomaly} onCheckedChange={setAngleAnomaly} />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm">Conta Destino Recente (Alerta DFS)</span>
+            <Switch checked={graphRisk} onCheckedChange={setGraphRisk} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Button onClick={handleTransfer} className="w-full bg-blue-600 hover:bg-blue-700" size="lg">
+        Analisar e Transferir
+      </Button>
+
+      {result && (
+        <Card className={`border-2 ${result.color}`}>
+          <CardContent className="pt-6 flex flex-col items-center text-center space-y-2">
+            {result.icon}
+            <h3 className="font-bold text-lg">{result.status}</h3>
+            <p className="text-sm font-medium">Score de Risco: {result.riskScore}/100</p>
+            <p className="text-xs opacity-75">Tempo de resposta: &lt; 200ms</p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
